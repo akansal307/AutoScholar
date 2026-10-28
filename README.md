@@ -15,7 +15,7 @@ claim is checked against the real paper text.
 | Person 1 | Mansha | Core architecture: base classes, Orchestrator, shared memory, LLM wrapper |
 | Person 2 | Angel | Data and retrieval: paper search, PDF reading, chunking, embeddings, vector store |
 | Person 3 | Rumani | ML and experiments: clustering, ranking, evaluation |
-| Person 4 | Vidhi | Planner, Writer and Critic agents, dashboard, report |
+| Person 4 | Vidhi Arora | Planner, Writer and Critic agents, dashboard, report |
 
 ## How it works
 
