@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+keys.env
+.env
+chroma_db/
+pdfs/
+*.pdf
+.DS_Store
+.vscode/
+.pytest_cache/
