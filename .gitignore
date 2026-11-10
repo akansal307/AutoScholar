@@ -10,3 +10,11 @@ pdfs/
 .DS_Store
 .vscode/
 .pytest_cache/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.vscode/
+.DS_Store
+*.log
