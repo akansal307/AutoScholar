@@ -52,7 +52,7 @@ All agents share one memory object. Each agent reads some keys and writes others
 
 | File | Contents |
 |---|---|
-| `files/sources.py` | `PaperFetchError`, `Paper`, `BaseSource`, `ArxivSource`, `PaperReader` |
+| `files/sources.py` | `PaperFetchError`, `Paper`, `BaseSource`, `ArxivSource`, `PaperReader` , `OpenAlexSource` |
 | `files/retrieval.py` | `BaseEmbedder`, `GeminiEmbedder`, `BaseChunker`, `RecursiveChunker`, `Chunk`, `ChromaStore` |
 | `files/agents_p2.py` | `SearchAgent`, `ReaderAgent` (plus temporary stand-ins for the team's `BaseAgent` and memory) |
 
@@ -63,6 +63,7 @@ All agents share one memory object. Each agent reads some keys and writes others
 | `Paper` | Holds a paper's title, authors, abstract, PDF link and text. Two papers with the same title are treated as equal, so duplicates can be removed with a `set` |
 | `BaseSource` | Abstract class: every paper source must implement `search(query, max_results)` |
 | `ArxivSource` | Finds papers on arXiv and returns `Paper` objects |
+| `OpenAlexSource`| Finds papers on the OpenAlex API, untangles their scrambled abstracts, and returns Paper objects with download links |
 | `PaperReader` | Downloads a paper's PDF (cached in the `pdfs/` folder) and returns its text |
 | `BaseEmbedder` | Abstract class: `embed_documents(texts)` and `embed_query(text)` |
 | `GeminiEmbedder` | Embeddings through the Gemini API, with automatic retry when the quota is exceeded |
