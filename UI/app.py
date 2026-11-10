@@ -1,4 +1,4 @@
-mport streamlit as st
+import streamlit as st
 
 from agents.writer import WriterAgent
 from agents.critic import CriticAgent
