@@ -1,0 +1,7 @@
+arxiv
+pymupdf
+requests
+chromadb
+python-dotenv
+langchain-text-splitters
+langchain-google-genai
