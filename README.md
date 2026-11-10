@@ -26,7 +26,7 @@ Topic
 Planner (TODO)        -> sub-questions
   |
   v
-SearchAgent           -> finds papers on arXiv
+SearchAgent           -> finds papers on arXiv and OpenAlex
   |
   v
 ReaderAgent           -> downloads PDFs, splits text into chunks, embeds, stores in Chroma
