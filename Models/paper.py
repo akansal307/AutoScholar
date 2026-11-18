@@ -21,6 +21,8 @@ class Paper:
     pdf_path: Optional[str] = None
     cluster: Optional[int] = None
     score: Optional[float] = None
+    citations: int = 0              # from OpenAlex; used to pick between duplicates
+    year: Optional[int] = None
 
 #two papers are the same if their titles match (ignoring capitals)
 
