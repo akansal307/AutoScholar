@@ -5,9 +5,6 @@ Give it a research topic and it finds papers on arXiv and OpenAlex, reads them, 
 searchable vector database (RAG), writes a literature review from retrieved paper chunks, and
 checks its claims against independently retrieved evidence.
 
-> Status: work in progress. The end-to-end pipeline is connected; PDF extraction and retrieval
-> quality still have known limitations.
-
 ## Team
 
 | Role | Member | Responsibility |
