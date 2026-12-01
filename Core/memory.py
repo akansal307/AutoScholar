@@ -41,5 +41,5 @@ class AgentMemory:
         return f"AgentMemory({len(self._data)} keys: {self.keys()})"
 
 """
-The agents run one after another (Planner → Search → Reader → Analyst → Critic → Writer). 
+The agents run one after another (Planner → Search → Reader → Analyst → Writer → Critic).
 Instead of passing data directly between agents, each one saves its output in AgentMemory and reads what it needs"""

@@ -1,12 +1,12 @@
 # AutoScholar
 
 A multi-agent research assistant written in Python with object-oriented design.
-Give it a research topic and it finds papers on arXiv, reads them, stores them in a searchable
-vector database (RAG), and (when all parts are connected) writes a literature review in which every
-claim is checked against the real paper text.
+Give it a research topic and it finds papers on arXiv and OpenAlex, reads them, stores them in a
+searchable vector database (RAG), writes a literature review from retrieved paper chunks, and
+checks its claims against independently retrieved evidence.
 
-> Status: work in progress. The retrieval part (search, reading, chunking, embeddings, vector store)
-> is working. Sections marked **TODO** belong to other team members.
+> Status: work in progress. The end-to-end pipeline is connected; PDF extraction and retrieval
+> quality still have known limitations.
 
 ## Team
 
@@ -23,7 +23,7 @@ claim is checked against the real paper text.
 Topic
   |
   v
-Planner (TODO)        -> sub-questions
+Planner               -> sub-questions
   |
   v
 SearchAgent           -> finds papers on arXiv and OpenAlex
@@ -32,10 +32,12 @@ SearchAgent           -> finds papers on arXiv and OpenAlex
 ReaderAgent           -> downloads PDFs, splits text into chunks, embeds, stores in Chroma
   |
   v
-Analyst (TODO)        -> clusters and ranks papers
+Analyst               -> clusters and ranks papers
   |
   v
-Writer / Critic (TODO) -> write a review and check each claim against retrieved chunks
+Writer                -> writes a review from retrieved chunks
+  |
+Critic                -> checks each claim against retrieved chunks
 ```
 
 All agents share one memory object. Each agent reads some keys and writes others.
@@ -45,6 +47,8 @@ All agents share one memory object. Each agent reads some keys and writes others
 | `sub_questions` | Planner | List of strings |
 | `papers` | SearchAgent | List of `Paper` objects |
 | `vector_store` | ReaderAgent | The `ChromaStore` holding all chunks |
+| `review`, `claims` | WriterAgent | Review text and its cited claims |
+| `critique` | CriticAgent | Claim verdicts and retrieved evidence |
 
 ## Retrieval modules (Person 2: Angel)
 
@@ -52,9 +56,11 @@ All agents share one memory object. Each agent reads some keys and writes others
 
 | File | Contents |
 |---|---|
-| `files/sources.py` | `PaperFetchError`, `Paper`, `BaseSource`, `ArxivSource`, `PaperReader` , `OpenAlexSource` |
-| `files/retrieval.py` | `BaseEmbedder`, `GeminiEmbedder`, `BaseChunker`, `RecursiveChunker`, `Chunk`, `ChromaStore` |
-| `files/agents_p2.py` | `SearchAgent`, `ReaderAgent` (plus temporary stand-ins for the team's `BaseAgent` and memory) |
+| `Sources/arxiv_and_openalex.py` | arXiv/OpenAlex sources and `PaperReader` |
+| `Rag/retrieval.py` | Gemini embeddings, chunking, `Chunk`, and `ChromaStore` |
+| `Agents/search_and_reader_agents.py` | `SearchAgent` and `ReaderAgent` |
+| `Agents/writer.py` | Retrieves chunks and writes the review and cited claims |
+| `Agents/critic.py` | Retrieves evidence per claim and records a verdict |
 
 ### Classes
 
@@ -93,60 +99,97 @@ All agents share one memory object. Each agent reads some keys and writes others
 
 Requires Python 3.10 to 3.12.
 
-```bash
-# 1. Create and activate a virtual environment
-python -m venv venv
-venv\Scripts\activate            # Windows
-# source venv/bin/activate       # macOS / Linux
-
-# 2. Install packages (always use python -m pip)
-python -m pip install -r requirements.txt
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-`requirements.txt` should contain:
+In VS Code, select the environment with **Ctrl+Shift+P** → **Python: Select
+Interpreter** → choose `.venv\Scripts\python.exe`. If it is not listed, choose
+**Enter interpreter path** and browse to that file.
 
-```
-arxiv
-pymupdf
-requests
-chromadb
-python-dotenv
-langchain-text-splitters
-langchain-google-genai
-```
+The workspace enables pytest discovery from the `Tests` directory.
 
-### API key
+### API keys
 
-Create a file named `.env` in the project folder (never commit it):
+The wrappers read API keys from the process environment. Set the key for the
+provider you use before running the application or a live test:
 
-```
-GOOGLE_API_KEY=your_key_here
+```powershell
+$env:GOOGLE_API_KEY = "<your Google AI API key>"
+$env:GROQ_API_KEY = "<your Groq API key>"
 ```
 
-Make sure `.gitignore` contains:
+Do not put keys in `config.yaml` or source code. The offline wrapper tests use
+mock clients and make no API requests.
 
-```
-.env
-venv/
-chroma_db/
-pdfs/
-__pycache__/
-```
+The default provider and provider-specific models are in `config.yaml`. Change
+`llm.provider` to select the default, and edit `llm.models` to change model IDs.
+The factory also accepts a provider name directly, such as `create_llm("groq")`.
 
-Each team member should use their own key.
+Install the updated dependencies:
 
-## Running
-
-Run each file directly to test it:
-
-```bash
-python files\sources.py        # fetch 2 papers and read one PDF (no API key needed)
-python files\retrieval.py      # chunk sample.pdf, store it, and search
-python files\agents_p2.py      # full flow: search papers, read, store, search
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-The test in `agents_p2.py` stores only the first 10 chunks per paper (`max_chunks=10`) to save API quota.
-Remove that limit to store full papers.
+### Testing the LLM wrapper
+
+Run its offline tests; they use a fake client and make no API request:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest Tests\test_llm.py
+```
+
+For a live smoke test, set the API key for the provider selected in
+`config.yaml`, then run:
+
+```powershell
+@'
+from Core.factory import create_llm
+
+llm = create_llm()
+print(llm.generate("Reply with exactly: AutoScholar LLM ready"))
+'@ | .\.venv\Scripts\python.exe -
+```
+
+## Tests
+
+Run the automated test suite from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+VS Code's Testing view is configured to discover the same tests.
+
+## Running the full pipeline
+
+The configured Groq writer and Gemini embedder both need keys in the process
+environment. From PowerShell, set them and run a topic:
+
+```powershell
+$env:GROQ_API_KEY = "<your Groq API key>"
+$env:GOOGLE_API_KEY = "<your Google AI API key>"
+.\.venv\Scripts\python.exe main.py "graph neural networks for drug discovery"
+```
+
+The pipeline runs Planner → Search → Reader → Analyst → Writer → Critic and prints the
+review, claim checks, and paper ranking. Writer and Critic retrieve relevant chunks from the
+vector store; the Critic's verdicts are model-generated assessments, so review cited evidence
+before relying on them. Search limits, review retrieval limits, PDF/chunk settings, and provider
+models are configured in `config.yaml`.
+
+The Streamlit app provides a chat-style interface with two modes: research a topic using the full
+pipeline, or upload a text-based PDF for a plain-language, page-cited summary. Research mode
+requires both the configured LLM key and `GOOGLE_API_KEY` for Gemini embeddings. PDF simplification
+uses the configured LLM provider and does not use Gemini embeddings. Website URLs and scanned PDFs
+are not supported yet.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run UI\app.py
+```
 
 ## Notes on the Gemini API quota
 
@@ -168,17 +211,19 @@ The embedding model has per-minute and per-day request limits. To stay within th
 | `SearchAgent` and `ReaderAgent` | Done (test runs end to end) |
 | Page numbers stored with each chunk (for citations) | Added, to be verified |
 | PDF text cleaning (headers, references) | TODO |
-| Unit tests | TODO |
+| Unit tests | Partial |
 | Chunk-size retrieval experiment | TODO |
-| Connect to the team's `BaseAgent`, `AgentMemory`, `Orchestrator` | TODO |
-| Planner, Writer, Critic agents | TODO (Vidhi) |
-| Clustering and ranking | TODO (Rumani) |
-| Dashboard | TODO (Vidhi) |
+| Connect to the team's `BaseAgent`, `AgentMemory`, `Orchestrator` | Done |
+| Planner, Writer, Critic agents | Connected to the pipeline |
+| Clustering and ranking | Connected to the pipeline |
+| PDF simplification | Plain-language summaries with page citations |
+| Dashboard | Chat-style research and PDF-simplification modes |
 
 ## Known limitations
 
 - Only text is extracted from PDFs. Figures, tables and equations are not processed.
-- Only arXiv is used as a paper source for now.
+- Scanned PDFs that require OCR are not supported by the simplification mode yet.
+- arXiv and OpenAlex are configured as paper sources.
 - The embedding model is a preview model, so its behavior and limits may change.
 - Very long runs can be slow because requests are paced to respect the API limits.
 
@@ -188,4 +233,4 @@ The embedding model has per-minute and per-day request limits. To stay within th
 - Add tests for the chunker, the source and the store
 - Compare chunk sizes by retrieval quality (hit rate at k)
 - Add a Semantic Scholar source for citation counts
-- Replace the temporary agent and memory classes with the team's shared ones
+- Improve extracted PDF text and evaluate retrieval quality

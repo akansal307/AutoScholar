@@ -1,0 +1,20 @@
+llm:
+  provider: groq
+  models:
+    gemini: gemini-3.8-flash
+    groq: openai/gpt-oss-120b
+search:
+  sources:
+    - arxiv
+    - openalex
+  max_results_per_query: 2
+retrieval:
+  embedding_model: gemini-embedding-2-preview
+  chunk_size: 2000
+  chunk_overlap: 200
+  max_chunks_per_paper: 10
+  pdf_cache_dir: pdfs
+review:
+  writer_top_k: 6
+  critic_top_k: 5
+  max_claims: 5
