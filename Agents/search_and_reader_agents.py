@@ -1,22 +1,24 @@
-from Sources.arxiv_and_openalex.py import PaperFetchError
+from Sources.arxiv_and_openalex import PaperFetchError
 from Agents.base_agent import BaseAgent       # adjust to wherever Mansha's file lives
 from Core.exceptions import AgentError
 
 class SearchAgent(BaseAgent):
-    def __init__(self, memory, sources):
+    def __init__(self, memory, sources, max_results_per_query=3):
         super().__init__("SearchAgent", memory)
         self._sources = sources              # e.g. [ArxivSource(), OpenAlexSource()]
+        self._max_results_per_query = max_results_per_query
 
     def execute(self):
-        # TEMP: falls back to the topic until the Planner writes "sub_questions".
-        # Once it exists, replace with: questions = self.read("sub_questions")
-        questions = self.memory.get_or_default("sub_questions", [self.read("topic")])
+        questions = self.read("sub_questions")
 
         found = {}                           # one copy of each paper
         for question in questions:
             for source in self._sources:
                 try:
-                    results = source.search(question, max_results=3)
+                    results = source.search(
+                        question,
+                        max_results=self._max_results_per_query,
+                    )
                 except PaperFetchError as e:
                     print("A source failed, skipping it:", e)
                     continue

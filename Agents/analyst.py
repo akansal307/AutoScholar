@@ -50,6 +50,7 @@ class AnalystAgent(BaseAgent):
 
         order = np.argsort(-scores)
         ranking = [{"title": papers[i].title,
+                    "url": papers[i].url,
                     "cluster": int(labels[i]),
                     "score": float(scores[i])} for i in order]
 
