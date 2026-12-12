@@ -73,7 +73,7 @@ All agents share one memory object. Each agent reads some keys and writes others
 | `BaseChunker` | Abstract class: `split(text)` |
 | `RecursiveChunker` | Splits text into chunks at natural boundaries (wraps LangChain's `RecursiveCharacterTextSplitter`) |
 | `Chunk` | One search result: text, paper title, chunk number, page and distance |
-| `ChromaStore` | Saves chunks and their embeddings in Chroma in small batches, skips chunks that are already saved, and searches by meaning |
+| `ChromaStore` | Clears its Chroma collection for each pipeline run, embeds chunks in batches of up to 100, and searches by meaning |
 | `SearchAgent` | Reads `sub_questions` from memory, searches every source, removes duplicates, writes `papers` |
 | `ReaderAgent` | Reads `papers` from memory, chunks and stores each paper, writes `vector_store` |
 

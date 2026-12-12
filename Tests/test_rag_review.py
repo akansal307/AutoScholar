@@ -92,7 +92,16 @@ def test_pipeline_orders_writer_before_critic(monkeypatch):
 
     def fake_store(embedder):
         assert embedder is not None
-        return object()
+        class FakeStore:
+            def __init__(self):
+                self.reset_calls = 0
+
+            def reset(self):
+                self.reset_calls += 1
+
+        store = FakeStore()
+        stores.append(store)
+        return store
 
     def fake_analyst(memory):
         assert isinstance(memory, AgentMemory)
@@ -100,6 +109,7 @@ def test_pipeline_orders_writer_before_critic(monkeypatch):
 
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    stores = []
     monkeypatch.setattr(main, "create_llm", fake_create_llm)
     monkeypatch.setattr(main, "ArxivSource", lambda: object())
     monkeypatch.setattr(main, "RecursiveChunker", fake_chunker)
@@ -123,6 +133,7 @@ def test_pipeline_orders_writer_before_critic(monkeypatch):
         "WriterAgent",
         "CriticAgent",
     ]
+    assert stores[0].reset_calls == 1
 
 
 def test_pipeline_reports_agent_progress(monkeypatch):

@@ -4,10 +4,15 @@ __pycache__/
 *.pyc
 keys.env
 .env
+.env.*
+!.env.example
+node_modules/
+frontend/.env.local
 chroma_db/
 pdfs/
 *.pdf
 .DS_Store
+Thumbs.db
 .vscode/
 .pytest_cache/
 .venv/
