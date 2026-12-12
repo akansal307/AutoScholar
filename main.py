@@ -112,6 +112,7 @@ def build_pipeline(config: Mapping[str, object]):
     llm = create_llm(config=config)
     chunker = RecursiveChunker(size=chunk_size, overlap=chunk_overlap)
     store = ChromaStore(GeminiEmbedder(model=embedding_model))
+    store.reset()
 
     orchestrator.add_agent(PlannerAgent(memory, llm=llm))
     orchestrator.add_agent(

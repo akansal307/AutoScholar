@@ -12,4 +12,6 @@ requests
 scikit-learn
 sentence-transformers
 streamlit>=1.29.0
+fastapi
+uvicorn
 umap-learn

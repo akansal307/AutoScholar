@@ -42,20 +42,31 @@ class GeminiEmbedder(BaseEmbedder):
 
 
 class ChromaStore:
+    EMBED_BATCH_SIZE = 100
+
     def __init__(self, embedder):
         self._embedder = embedder
-        client = chromadb.PersistentClient(path="chroma_db")
-        self._collection = client.get_or_create_collection(
-            name="papers_v5", metadata={"hnsw:space": "cosine"})
+        self._client = chromadb.PersistentClient(path="chroma_db")
+        self._collection_name = "papers_v5"
+        self._collection = self._client.get_or_create_collection(
+            name=self._collection_name, metadata={"hnsw:space": "cosine"})
 
     def __len__(self):
         return self._collection.count()
 
-    def add_chunks(self, chunks):
-        # chunks is a list of Chunk objects; work through them 10 at a time
-        for start in range(0, len(chunks), 10):
-            batch = chunks[start:start + 10]
+    def reset(self):
+        self._client.delete_collection(name=self._collection_name)
+        self._collection = self._client.get_or_create_collection(
+            name=self._collection_name, metadata={"hnsw:space": "cosine"})
 
+    def add_chunks(self, chunks):
+        ids_to_save = []
+        texts_to_save = []
+        vectors_to_save = []
+        metadatas_to_save = []
+
+        for start in range(0, len(chunks), self.EMBED_BATCH_SIZE):
+            batch = chunks[start:start + self.EMBED_BATCH_SIZE]
             ids = []
             metadatas = []
             for c in batch:
@@ -74,14 +85,23 @@ class ChromaStore:
 
             texts = [c.text for c in batch]
             vectors = self._embedder.embed_documents(texts)
-            self._collection.upsert(
-                ids=ids,
-                documents=texts,
-                embeddings=vectors,
-                metadatas=metadatas,
-            )
-            print("Saved. Store now holds", len(self), "chunks", flush=True)
+            ids_to_save.extend(ids)
+            texts_to_save.extend(texts)
+            vectors_to_save.extend(vectors)
+            metadatas_to_save.extend(metadatas)
             time.sleep(15)
+
+        if ids_to_save:
+            self._collection.upsert(
+                ids=ids_to_save,
+                documents=texts_to_save,
+                embeddings=vectors_to_save,
+                metadatas=metadatas_to_save,
+            )
+        print(
+            f"Saved {len(ids_to_save)} chunks. Store now holds {len(self)} chunks",
+            flush=True,
+        )
 
     def search(self, question, k=3):
         # returns Chunk objects, most relevant first
